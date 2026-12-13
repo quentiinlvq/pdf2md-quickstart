@@ -43,12 +43,23 @@ elif [ "$PLATFORM" = "linux" ]; then
       echo "Installation de ${JAVA_PKG} (dnf)..."
       sudo dnf install -y "$JAVA_PKG"
     fi
+  elif command -v pacman &> /dev/null; then
+    PKG_MGR="pacman"
+    JAVA_PKG="jdk${JAVA_VERSION}-openjdk"
+    if ! pacman -Qi "$JAVA_PKG" &> /dev/null; then
+      echo "Installation de ${JAVA_PKG} (pacman)..."
+      sudo pacman -S --needed --noconfirm "$JAVA_PKG"
+    fi
   else
-    echo "Aucun gestionnaire de paquets supporté trouvé (apt ou dnf requis)."
+    echo "Aucun gestionnaire de paquets supporté trouvé (apt, dnf ou pacman requis)."
     exit 1
   fi
 
-  JAVA_HOME_RESOLVED="$(dirname "$(dirname "$(readlink -f "$(command -v java || echo /usr/bin/java)")")")"
+  if [ "$PKG_MGR" = "pacman" ]; then
+    JAVA_HOME_RESOLVED="/usr/lib/jvm/java-${JAVA_VERSION}-openjdk"
+  else
+    JAVA_HOME_RESOLVED="$(dirname "$(dirname "$(readlink -f "$(command -v java || echo /usr/bin/java)")")")"
+  fi
   if [ ! -x "$JAVA_HOME_RESOLVED/bin/java" ]; then
     # fallback : cherche le chemin standard selon le gestionnaire
     if [ "$PKG_MGR" = "apt" ]; then
